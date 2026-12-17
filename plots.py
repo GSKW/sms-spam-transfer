@@ -9,12 +9,14 @@ import plotly.io as pio
 from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parent
-INK = "#172F47"
-MUTED = "#40546A"
-TEAL = "#007A71"
-ORANGE = "#B64323"
-BLUE = "#3454B4"
-GRID = "#DEE6EE"
+# Color Hunt — https://colorhunt.co/palette/432e544b4376ae445ae8bcb9
+PLUM = "#432E54"
+INDIGO = "#4B4376"
+BERRY = "#AE445A"
+ROSE = "#E8BCB9"
+MUTED = "#645976"
+GRID = "#E7E4EE"
+HIGHLIGHT = "#FAEEED"
 
 
 def read_rows(name):
@@ -26,7 +28,7 @@ def num(value, digits=1):
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-def label(fig, x, y, text, color=INK, size=21, anchor="center", **extra):
+def label(fig, x, y, text, color=PLUM, size=21, anchor="center", **extra):
     fig.add_annotation(
         x=x, y=y, xref="paper", yref="paper", text=text, showarrow=False,
         xanchor=anchor, yanchor="middle", font=dict(size=size, color=color), **extra
@@ -37,9 +39,9 @@ def frame(fig, height, left, right, top, bottom):
     fig.update_layout(
         template="none", width=1040, height=height, paper_bgcolor="white",
         plot_bgcolor="white", separators=", ", showlegend=False,
-        font=dict(family="Segoe UI, Arial, sans-serif", size=21, color=INK),
+        font=dict(family="Segoe UI, Arial, sans-serif", size=21, color=PLUM),
         margin=dict(l=left, r=right, t=top, b=bottom, autoexpand=False),
-        hoverlabel=dict(font_size=16),
+        hoverlabel=dict(bgcolor="white", bordercolor=PLUM, font_color=PLUM, font_size=16),
     )
     fig.update_xaxes(showgrid=True, zeroline=False, gridcolor=GRID, ticks="",
                      automargin=False, tickfont=dict(size=19, color=MUTED))
@@ -49,8 +51,8 @@ def frame(fig, height, left, right, top, bottom):
 
 def transfer(metrics):
     fig = frame(make_subplots(1, 2, horizontal_spacing=.15), 340, 186, 51, 105, 46)
-    label(fig, -.12, 1.42, "●  UCI, внутренняя проверка", TEAL, 21, "left")
-    label(fig, .38, 1.42, "◆  ExAIS, без дообучения", ORANGE, 21, "left")
+    label(fig, -.12, 1.42, "●  UCI, внутренняя проверка", INDIGO, 21, "left")
+    label(fig, .38, 1.42, "◆  ExAIS, без дообучения", BERRY, 21, "left")
     models = [("rules", "Словарь"), ("bayes", "Байес"), ("logreg", "Регрессия")]
     for col, (metric, title, low, high, ticks) in enumerate([
         ("recall", "Найдено спама, %", -8, 110, [0, 25, 50, 75, 100]),
@@ -67,15 +69,15 @@ def transfer(metrics):
                 label(fig, -.03, y, name, anchor="right")
             fig.add_trace(go.Scatter(
                 x=values, y=[y, y], mode="lines+markers",
-                line=dict(width=5, color="#BECADA"),
-                marker=dict(color=[TEAL, ORANGE], size=18, symbol=["circle", "diamond"],
+                line=dict(width=5, color=ROSE),
+                marker=dict(color=[INDIGO, BERRY], size=18, symbol=["circle", "diamond"],
                             line=dict(width=1.5, color="white")),
                 text=["UCI", "ExAIS"], hovertemplate=name+" · %{text}<br>%{x:.2f} %<extra></extra>",
             ), 1, col)
             for k, val in enumerate(values):
                 right = val > values[1-k]
                 pos = start + (end-start)*(val-low)/(high-low)
-                label(fig, pos, y, "<b>"+num(val)+"</b>", (TEAL, ORANGE)[k], 21,
+                label(fig, pos, y, "<b>"+num(val)+"</b>", (INDIGO, BERRY)[k], 21,
                       "left" if right else "right", xshift=11 if right else -11)
     fig.update_yaxes(visible=False, range=[0, 1])
     return fig
@@ -92,11 +94,11 @@ def prevalence(metrics):
         expected.append(count * rate)
         actual.append(int(observed[mistake]))
     fig = frame(go.Figure(), 350, 78, 40, 66, 54)
-    label(fig, -.06, 1.17, "■  При частоте ошибок UCI", TEAL, 21, "left")
-    label(fig, .49, 1.17, "■  Реальные ошибки на ExAIS", ORANGE, 21, "left")
+    label(fig, -.06, 1.17, "■  При частоте ошибок UCI", INDIGO, 21, "left")
+    label(fig, .49, 1.17, "■  Реальные ошибки на ExAIS", BERRY, 21, "left")
     groups = ["Ложные тревоги", "Пропущенный спам"]
-    for values, dx, color, name in [(expected, -.15, TEAL, "Расчёт"),
-                                    (actual, .15, ORANGE, "В эксперименте")]:
+    for values, dx, color, name in [(expected, -.15, INDIGO, "Расчёт"),
+                                    (actual, .15, BERRY, "В эксперименте")]:
         x = [dx, 1+dx]
         fig.add_trace(go.Bar(x=x, y=values, width=.27, marker_color=color, customdata=groups,
                              hovertemplate="%{customdata}<br>"+name+" · %{y:.0f} SMS<extra></extra>"))
@@ -104,7 +106,7 @@ def prevalence(metrics):
             label(fig, (pos+.5)/2, value/730, f"<b>{value:.0f}</b>", color, 23, yshift=18)
     fig.update_layout(barmode="overlay")
     fig.update_xaxes(range=[-.5, 1.5], tickvals=[0, 1], ticktext=groups, showgrid=False,
-                     tickfont=dict(size=22, color=INK), ticklabelstandoff=7)
+                     tickfont=dict(size=22, color=PLUM), ticklabelstandoff=7)
     fig.update_yaxes(range=[0, 730], tickvals=[0, 200, 400, 600], showgrid=True,
                      gridcolor=GRID, tickfont=dict(size=18, color=MUTED))
     return fig
@@ -112,14 +114,14 @@ def prevalence(metrics):
 
 def cutoff(rows):
     fig = frame(go.Figure(), 380, 88, 52, 70, 76)
-    label(fig, -.055, 1.19, "●  Ложные тревоги", TEAL, 22, "left")
-    label(fig, .38, 1.19, "◆  Пропущенный спам", ORANGE, 22, "left")
+    label(fig, -.055, 1.19, "●  Ложные тревоги", INDIGO, 22, "left")
+    label(fig, .38, 1.19, "◆  Пропущенный спам", BERRY, 22, "left")
     label(fig, 1.015, 1.19, "Число SMS", MUTED, 20, "right")
     label(fig, .5, -.245, "Порог срабатывания фильтра", MUTED, 21)
-    fig.add_vrect(x0=.465, x1=.635, fillcolor="#EEF3F8", line_width=0, layer="below")
+    fig.add_vrect(x0=.465, x1=.635, fillcolor=HIGHLIGHT, line_width=0, layer="below")
     xs = [float(r["threshold"]) for r in rows]
-    for key, name, color, symbol in [("fp", "Ложные тревоги", TEAL, "circle"),
-                                     ("fn", "Пропуски", ORANGE, "diamond")]:
+    for key, name, color, symbol in [("fp", "Ложные тревоги", INDIGO, "circle"),
+                                     ("fn", "Пропуски", BERRY, "diamond")]:
         ys = [int(r[key]) for r in rows]
         fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers",
                                  line=dict(color=color, width=4.5),
@@ -141,12 +143,12 @@ def cutoff(rows):
 def words(rows):
     fig = frame(go.Figure(), 360, 165, 112, 80, 14)
     label(fig, -.18, 1.19, "<b>Доля спама среди SMS с этим словом</b>", size=23, anchor="left")
-    label(fig, .67, 1.19, "■  UCI", TEAL, 21)
-    label(fig, .88, 1.19, "■  ExAIS", ORANGE, 21)
+    label(fig, .67, 1.19, "■  UCI", INDIGO, 21)
+    label(fig, .88, 1.19, "■  ExAIS", BERRY, 21)
     for i, word in enumerate(["cash", "customer", "life"]):
         y = 2.5-i
         label(fig, -.04, y/3, "<b>"+word+"</b>", anchor="right", size=23)
-        for source, shift, color in [("UCI", .178, TEAL), ("ExAIS", -.178, ORANGE)]:
+        for source, shift, color in [("UCI", .178, INDIGO), ("ExAIS", -.178, BERRY)]:
             row = rows[source, word]
             value = int(row["spam"]) * 100 / int(row["total"])
             desc = f'{source} · {row["spam"]} из {row["total"]} SMS'
@@ -167,9 +169,9 @@ def controls(metrics):
     label(fig, -.60, 1.16, "<b>Что помогло регрессии на ExAIS</b>", size=23, anchor="left")
     label(fig, .97, 1.16, "F1, %", MUTED, 21, "right")
     for i, (stage, name, color) in enumerate([
-        ("transfer", "Только данные UCI", "#6F7F92"),
-        ("fixed_tfidf_20", "Новые SMS, старый словарь", TEAL),
-        ("local_20", "Новые SMS, новый словарь", BLUE),
+        ("transfer", "Только данные UCI", INDIGO),
+        ("fixed_tfidf_20", "Новые SMS, старый словарь", ROSE),
+        ("local_20", "Новые SMS, новый словарь", BERRY),
     ]):
         y = 2.5-i
         value = float(metrics[stage, "logreg"]["f1"])*100
@@ -178,7 +180,8 @@ def controls(metrics):
             x=[value], y=[y], width=.58, orientation="h", marker_color=color,
             hovertemplate=name+"<br>F1 = %{x:.2f} %<extra></extra>",
         ))
-        label(fig, value/100, y/3, "<b>"+num(value, 2)+" %</b>", color, 22, "left", xshift=8)
+        text_color = PLUM if color == ROSE else color
+        label(fig, value/100, y/3, "<b>"+num(value, 2)+" %</b>", text_color, 22, "left", xshift=8)
     fig.update_layout(barmode="overlay")
     fig.update_xaxes(range=[0, 100], visible=False)
     fig.update_yaxes(range=[0, 3], visible=False)
@@ -189,11 +192,11 @@ def adaptation(metrics):
     fig = frame(go.Figure(), 355, 88, 54, 68, 71)
     stages = ("transfer", "local_20", "local_40", "local_60", "local_80")
     label(fig, -.04, 1.18, "<b>F1 на ExAIS, %</b>", size=22, anchor="left")
-    label(fig, .29, 1.18, "◆  Наивный Байес", TEAL, 20, "left")
-    label(fig, .61, 1.18, "●  Логистическая регрессия", BLUE, 20, "left")
+    label(fig, .29, 1.18, "◆  Наивный Байес", INDIGO, 20, "left")
+    label(fig, .61, 1.18, "●  Логистическая регрессия", BERRY, 20, "left")
     label(fig, .5, -.224, "Среднее число SMS из ExAIS, добавленных при обучении", MUTED, 20)
     counts = [float(metrics[s, "logreg"]["local_mean"]) for s in stages]
-    for model, color, name in [("bayes", TEAL, "Байес"), ("logreg", BLUE, "Регрессия")]:
+    for model, color, name in [("bayes", INDIGO, "Байес"), ("logreg", BERRY, "Регрессия")]:
         values = [100*float(metrics[s, model]["f1"]) for s in stages]
         fig.add_trace(go.Scatter(
             x=list(range(5)), y=values, mode="lines+markers",
