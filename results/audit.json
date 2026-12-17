@@ -1,0 +1,58 @@
+{
+  "UCI": {
+    "selected": 5574,
+    "distinct": 5159,
+    "unambiguous": 5159,
+    "common_templates_removed": 0,
+    "kept": 5159,
+    "ham": 4517,
+    "spam": 642,
+    "templates": 5137,
+    "raw": 5574
+  },
+  "ExAIS": {
+    "selected": 4195,
+    "distinct": 3133,
+    "unambiguous": 3093,
+    "common_templates_removed": 12,
+    "kept": 3081,
+    "ham": 1686,
+    "spam": 1395,
+    "templates": 2731,
+    "raw": 5240
+  },
+  "f1_if_only_prevalence_changed": 0.96025931,
+  "ablation": {
+    "cash": {
+      "coefficient": 3.497263,
+      "fp": 413,
+      "fn": 592
+    },
+    "life": {
+      "coefficient": -0.877825,
+      "fp": 470,
+      "fn": 590
+    }
+  },
+  "additional_examples_by_user_split": [
+    498,
+    209,
+    656,
+    724,
+    964
+  ],
+  "unknown_tokens": {
+    "UCI": {
+      "ham_tokens": 58637,
+      "ham_unknown": 6237,
+      "spam_tokens": 14881,
+      "spam_unknown": 2120
+    },
+    "ExAIS": {
+      "ham_tokens": 34648,
+      "ham_unknown": 11802,
+      "spam_tokens": 33116,
+      "spam_unknown": 9105
+    }
+  }
+}

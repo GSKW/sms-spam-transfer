@@ -1,0 +1,15 @@
+dataset,word,total,spam,ham,fp,fn,with_claim,with_prize,with_acct,with_atm
+UCI,cash,66,54,12,0,0,15,10,0,0
+UCI,customer,46,38,8,1,0,9,11,0,0
+UCI,life,59,3,56,1,1,0,0,0,0
+UCI,call,453,277,176,8,6,66,56,0,0
+UCI,free,199,144,55,6,3,10,2,0,0
+UCI,acct,0,0,0,0,0,0,0,0,0
+UCI,bal,0,0,0,0,0,0,0,0,0
+ExAIS,cash,79,6,73,63,2,0,0,65,46
+ExAIS,customer,151,58,93,78,8,0,0,0,1
+ExAIS,life,112,69,43,1,58,0,0,0,0
+ExAIS,call,273,116,157,107,19,1,0,0,0
+ExAIS,free,318,250,68,57,20,3,0,0,0
+ExAIS,acct,208,0,208,146,0,0,0,208,95
+ExAIS,bal,232,14,218,164,1,0,0,196,95
