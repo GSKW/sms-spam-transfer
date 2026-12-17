@@ -43,6 +43,36 @@ class ResultsTests(unittest.TestCase):
             self.assertEqual(tn+fp+fn+tp, 5159 if stage == "uci" else 3081)
             self.assertAlmostEqual(2*tp / (2*tp+fp+fn), float(row["f1"]), places=7)
 
+    def test_thresholds(self):
+        with (RESULTS / "thresholds.csv").open(encoding="utf-8") as file:
+            table = list(csv.DictReader(file))
+        self.assertEqual([float(r["threshold"]) for r in table], [i/10 for i in range(1, 10)])
+        fp = [int(r["fp"]) for r in table]
+        fn = [int(r["fn"]) for r in table]
+        self.assertEqual(fp, sorted(fp, reverse=True))
+        self.assertEqual(fn, sorted(fn))
+        self.assertEqual((fp[4], fn[4]), (470, 592))
+        self.assertEqual((fp[4] - fp[5], fn[5] - fn[4]), (73, 73))
+
+    def test_length_totals(self):
+        with (RESULTS / "length.csv").open(encoding="utf-8") as file:
+            rows = list(csv.DictReader(file))
+        for source, expected in (("UCI", (4485, 32, 44, 598)), ("ExAIS", (1216, 470, 592, 803))):
+            parts = [r for r in rows if r["dataset"] == source]
+            self.assertEqual({r["length"] for r in parts}, {"under_100", "100_plus"})
+            self.assertEqual(tuple(sum(int(r[k]) for r in parts) for k in ("tn", "fp", "fn", "tp")),
+                             expected)
+
+    def test_word_errors_after_training(self):
+        with (RESULTS / "word_errors.csv").open(encoding="utf-8") as file:
+            table = {(r["scenario"], r["word"]): r for r in csv.DictReader(file)}
+        for stage, expected in (("transfer", 63), ("fixed_tfidf_20", 3), ("local_20", 3)):
+            cash = table[stage, "cash"]
+            self.assertEqual((int(cash["ham"]), int(cash["fp"])), (73, expected))
+        for (_, word), r in table.items():
+            base = table["transfer", word]
+            self.assertEqual((r["ham"], r["spam"]), (base["ham"], base["spam"]))
+
     def test_words_and_controls(self):
         with (RESULTS / "words.csv").open(encoding="utf-8") as file:
             words = {(r["dataset"], r["word"]): r for r in csv.DictReader(file)}

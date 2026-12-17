@@ -81,6 +81,63 @@ def transfer(metrics):
     return fig
 
 
+def prevalence(metrics):
+    """Сколько ошибок ожидалось бы на ExAIS при прежних долях ошибок каждого типа."""
+    ref, observed = (metrics[stage, "logreg"] for stage in ("uci", "transfer"))
+    expected = []
+    actual = []
+    for mistake, correct in (("fp", "tn"), ("fn", "tp")):
+        rate = int(ref[mistake]) / (int(ref[correct]) + int(ref[mistake]))
+        count = int(observed[correct]) + int(observed[mistake])
+        expected.append(count * rate)
+        actual.append(int(observed[mistake]))
+    fig = frame(go.Figure(), 350, 78, 40, 66, 54)
+    label(fig, -.06, 1.17, "■  При частоте ошибок UCI", TEAL, 21, "left")
+    label(fig, .49, 1.17, "■  Реальные ошибки на ExAIS", ORANGE, 21, "left")
+    groups = ["Ложные тревоги", "Пропущенный спам"]
+    for values, dx, color, name in [(expected, -.15, TEAL, "Расчёт"),
+                                    (actual, .15, ORANGE, "В эксперименте")]:
+        x = [dx, 1+dx]
+        fig.add_trace(go.Bar(x=x, y=values, width=.27, marker_color=color, customdata=groups,
+                             hovertemplate="%{customdata}<br>"+name+" · %{y:.0f} SMS<extra></extra>"))
+        for pos, value in zip(x, values):
+            label(fig, (pos+.5)/2, value/730, f"<b>{value:.0f}</b>", color, 23, yshift=18)
+    fig.update_layout(barmode="overlay")
+    fig.update_xaxes(range=[-.5, 1.5], tickvals=[0, 1], ticktext=groups, showgrid=False,
+                     tickfont=dict(size=22, color=INK), ticklabelstandoff=7)
+    fig.update_yaxes(range=[0, 730], tickvals=[0, 200, 400, 600], showgrid=True,
+                     gridcolor=GRID, tickfont=dict(size=18, color=MUTED))
+    return fig
+
+
+def cutoff(rows):
+    fig = frame(go.Figure(), 380, 88, 52, 70, 76)
+    label(fig, -.055, 1.19, "●  Ложные тревоги", TEAL, 22, "left")
+    label(fig, .38, 1.19, "◆  Пропущенный спам", ORANGE, 22, "left")
+    label(fig, 1.015, 1.19, "Число SMS", MUTED, 20, "right")
+    label(fig, .5, -.245, "Порог срабатывания фильтра", MUTED, 21)
+    fig.add_vrect(x0=.465, x1=.635, fillcolor="#EEF3F8", line_width=0, layer="below")
+    xs = [float(r["threshold"]) for r in rows]
+    for key, name, color, symbol in [("fp", "Ложные тревоги", TEAL, "circle"),
+                                     ("fn", "Пропуски", ORANGE, "diamond")]:
+        ys = [int(r[key]) for r in rows]
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers",
+                                 line=dict(color=color, width=4.5),
+                                 marker=dict(size=15, color=color, symbol=symbol,
+                                             line=dict(width=1.5, color="white")),
+                                 hovertemplate="Порог %{x:.2f}<br>"+name+" · %{y} SMS<extra></extra>"))
+        for x, y in zip(xs, ys):
+            if x in (.1, .3, .5, .6, .9):
+                top = x == .9 or (x <= .3) == (key == "fp")
+                label(fig, (x-.06)/.88, y/1200, f"<b>{y:,}</b>".replace(",", " "), color, 21,
+                      yshift=23 if top else -23)
+    fig.update_xaxes(range=[.06, .94], tickvals=xs, ticktext=[num(v, 2) for v in xs],
+                     showgrid=False, ticklabelstandoff=6)
+    fig.update_yaxes(range=[0, 1200], tickvals=[0, 250, 500, 750, 1000], showgrid=True,
+                     gridcolor=GRID, tickfont=dict(size=18, color=MUTED))
+    return fig
+
+
 def words(rows):
     fig = frame(go.Figure(), 360, 165, 112, 80, 14)
     label(fig, -.18, 1.19, "<b>Доля спама среди SMS с этим словом</b>", size=23, anchor="left")
@@ -162,7 +219,8 @@ def main():
     args = parser.parse_args()
     m = {(r["scenario"], r["model"]): r for r in read_rows("metrics.csv")}
     w = {(r["dataset"], r["word"]): r for r in read_rows("words.csv")}
-    figures = {"transfer": transfer(m), "words": words(w),
+    figures = {"transfer": transfer(m), "prevalence": prevalence(m),
+               "words": words(w), "cutoff": cutoff(read_rows("thresholds.csv")),
                "controls": controls(m), "adaptation": adaptation(m)}
     if args.html:
         chunks = ['<!doctype html><html lang="ru"><meta charset="utf-8">',

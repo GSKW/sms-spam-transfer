@@ -105,8 +105,8 @@ def by_participant(uci, exais, owners):
     return np.vstack(output), sizes
 
 
-def metrics(y, score):
-    h = score >= THRESHOLD
+def metrics(y, score, threshold=THRESHOLD):
+    h = score >= threshold
     tn, fp, fn, tp = map(int, confusion_matrix(y, h, labels=[0, 1]).ravel())
     return dict(
         tn=tn, fp=fp, fn=fn, tp=tp, accuracy=(tp + tn) / len(y),
@@ -141,6 +141,23 @@ def save_csv(name, rows):
                              for k, v in row.items()})
 
 
+def length_checks(dataset, messages, predictions):
+    """Длина после нормализации, с пробелами. Метрики логистической регрессии."""
+    assert np.array_equal(predictions[:, 0], [y for _, y in messages])
+    short = np.array([len(s) < 100 for s, _ in messages])
+    for name, mask in (("under_100", short), ("100_plus", ~short)):
+        yield dict(dataset=dataset, length=name,
+                   **metrics(predictions[mask, 0], predictions[mask, 3]))
+
+
+def thresholds(predictions):
+    """Оценки модели на ExAIS до дообучения. Различается только порог."""
+    for k in range(1, 10):
+        threshold = k / 10
+        yield dict(threshold=threshold,
+                   **metrics(predictions[:, 0], predictions[:, 3], threshold))
+
+
 def run(offline=False):
     a, b, owners, audit = load(offline)
     uci_folds, ex_folds = folds(a), folds(b)
@@ -160,9 +177,25 @@ def run(offline=False):
     fixed = vectorizer(a)
     external = predict(a, b, fixed=fixed, counts=oov_b, ablate=ablated)
     record("transfer", external)
+    # Для каждого варианта обучения собираем прогнозы на всех тех же входящих SMS.
+    # Порядок проверочных текстов в rotate совпадает с порядком частей ExAIS.
+    per_word = []
+
+    def word_errors(stage, texts, out):
+        for r in words(texts, out, "ExAIS"):
+            per_word.append(dict(scenario=stage, word=r["word"], ham=r["ham"], spam=r["spam"],
+                                 fp=r["fp"], fn=r["fn"]))
+
+    word_errors("transfer", b, external)
+    ordered_exais = sum(ex_folds, [])
     for k in range(1, 5):
-        record(f"local_{20*k}", rotate(ex_folds, a, k), k * len(b) / 5)
-    record("fixed_tfidf_20", rotate(ex_folds, a, 1, fixed=fixed), len(b) / 5, True)
+        stage = f"local_{20*k}"
+        adapted = rotate(ex_folds, a, k)
+        record(stage, adapted, k * len(b) / 5)
+        word_errors(stage, ordered_exais, adapted)
+    refitted = rotate(ex_folds, a, 1, fixed=fixed)
+    record("fixed_tfidf_20", refitted, len(b) / 5, True)
+    word_errors("fixed_tfidf_20", ordered_exais, refitted)
     user_out, sizes = by_participant(a, b, owners)
     record("other_users", user_out, sum(sizes) / len(sizes))
     rates = metrics(internal[:, 0], internal[:, 3])
@@ -175,6 +208,10 @@ def run(offline=False):
     audit["unknown_tokens"] = {"UCI": oov_a, "ExAIS": oov_b}
     RESULTS.mkdir(exist_ok=True)
     save_csv("metrics.csv", rows)
+    save_csv("word_errors.csv", per_word)
+    save_csv("length.csv", list(length_checks("UCI", sum(uci_folds, []), internal))
+             + list(length_checks("ExAIS", b, external)))
+    save_csv("thresholds.csv", list(thresholds(external)))
     save_csv("words.csv", list(words(sum(uci_folds, []), internal, "UCI"))
              + list(words(b, external, "ExAIS")))
     (RESULTS / "audit.json").write_text(
